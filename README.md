@@ -114,6 +114,8 @@ pnpm dev:antd
 
 ## Docker 部署
 
+> 生产环境（Vercel 前端 + 云服务器后端）的完整流程见 [DEPLOYMENT.md](./DEPLOYMENT.md)。
+
 在仓库根目录执行（compose 文件位于 `docs/`，构建上下文指向仓库根目录）：
 
 ```bash
