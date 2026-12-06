@@ -2,7 +2,7 @@
 
 个人空间：日程管理 + Deadline 进度 + 随想 / 日记，按时间线展示。前台是 Next.js 站点，后台是 Vben Admin 5，接口由 ABP Framework（.NET 10）提供。
 
-- 公开站点（时间线、详情、评论、点赞、Deadline 进度）：`web/`（Next.js 16 + Tailwind v4）
+- 公开站点（时间线、详情、评论、点赞、Deadline 进度）：`Yume/`（Next.js 16 + Tailwind v4）
 - 管理后台（写内容、管日程、管 Deadline、清理评论）：`admin/`（Vue 3 + Vite + Ant Design Vue）
 - 接口服务（ABP + PostgreSQL + OpenIddict）：`backend/`
 
@@ -19,12 +19,14 @@
 
 ```
 backend/   ABP 分层解决方案（Domain / Application / EF Core / HttpApi.Host / DbMigrator）
-web/       Next.js 公开站点
+Yume/      Next.js 公开站点
 admin/     Vben Admin 5 管理后台（保留 apps/web-antd）
 docs/      架构说明
 ```
 
 ## 本地开发
+
+> 完整的环境要求、验证清单与故障排查见 [`STARTUP.md`](STARTUP.md)。
 
 ### 1. 数据库
 
@@ -44,21 +46,24 @@ cd backend/src/DnhySpace.DbMigrator
 dotnet run          # 建表 + 种子数据 + 管理员账号
 
 cd ../DnhySpace.HttpApi.Host
-dotnet run
+dotnet run --launch-profile "DnhySpace.HttpApi.Host"
 ```
+
+> 不要省略 `--launch-profile`：`launchSettings.json` 里第一个 profile 是 `IIS Express`（`https://localhost:44345`），
+> 默认启动会导致后台 `/connect/token` 报 `ECONNREFUSED` / `502`。
 
 Swagger：<http://localhost:44300/swagger>
 
 ### 3. 前台（http://localhost:3000）
 
 ```powershell
-cd web
+cd Yume
 Copy-Item .env.example .env.local   # 若无
 npm install
 npm run dev
 ```
 
-`web/.env.local` 关键项：
+`Yume/.env.local` 关键项：
 
 ```
 ABP_API_BASE_URL=http://localhost:44300
@@ -109,19 +114,34 @@ pnpm dev:antd
 
 ## Docker 部署
 
-```powershell
-Copy-Item .env.example .env
-# 按需修改 .env：密码、密钥、对外域名（API_PUBLIC_URL / WEB_PUBLIC_URL / ADMIN_PUBLIC_URL）
-docker compose up -d --build
+在仓库根目录执行（compose 文件位于 `docs/`，构建上下文指向仓库根目录）：
+
+```bash
+cp docs/.env.example .env
+# 按需修改 .env：密码、密钥、对外地址（API_PUBLIC_URL / WEB_PUBLIC_URL / ADMIN_PUBLIC_URL）
+docker compose -f docs/docker-compose.yml --env-file .env up -d --build api
 ```
 
-- 前台：<http://localhost:3000>
-- 后台：<http://localhost:8081>
+- 前台：<http://localhost:3000>（可加 `web` 服务一起启动）
+- 后台：<http://localhost:8081>（可加 `admin` 服务一起启动）
 - 接口：<http://localhost:8080>
+- PostgreSQL 默认只绑定 `127.0.0.1`，仅容器网络内可达，不暴露公网。
 - `migrator` 是一次性容器，完成迁移后退出；`api` 通过 `service_completed_successfully` 等待它。
 - 图片数据在 `dnhy_blobs` 卷，数据库在 `dnhy_pgdata` 卷。
 - 后台容器内 nginx 把 `/api-proxy/**` 反代到 `api:8080`，因此后台与接口同源，无需额外 CORS。
 - 若在前面再加一层 HTTPS 反向代理，把 `*_PUBLIC_URL` 改成 `https://...`，并保留 `AuthServer__DisableTransportSecurityRequirement=true`（容器内仍是 HTTP）。
+
+### 暂用 IP 部署（前端 Vercel + 后端/数据库在本机）
+
+1. 云服务器安全组只放行 `22`、`80`、`443`、`8080`（API 端口），不要放行 `5433`。
+2. `.env` 中设置：
+   - `API_PUBLIC_URL=http://<服务器IP>:8080`
+   - `WEB_PUBLIC_URL=https://<项目>.vercel.app`
+   - `ADMIN_PUBLIC_URL=http://<服务器IP>:8081`（部署后台时）
+3. 只启动后端与数据库：`docker compose -f docs/docker-compose.yml --env-file .env up -d --build api`
+4. Vercel 的 `ABP_API_BASE_URL` 填 `http://<服务器IP>:8080`；前端服务端与 API 走 HTTP 是允许的，浏览器只访问 Vercel 同源接口。
+5. 验证：`curl http://<服务器IP>:8080/api/posts/public` 能返回 JSON。
+6. HTTP 明文会把访客令牌暴露给链路中间人；拿到域名或使用 `sslip.io` 之类的免费解析后，建议立即换成 HTTPS。
 
 ## 上线前检查
 

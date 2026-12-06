@@ -11,7 +11,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-DnhySpace}
       TZ: ${TZ:-Asia/Shanghai}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      # 只绑定本机，避免数据库直接暴露到公网；服务器内其他容器通过服务名访问
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - dnhy_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,12 +24,13 @@ services:
 
   migrator:
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: Dockerfile.migrator
     environment:
       ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-DnhySpace};User ID=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres};"
       App__AdminEmail: ${ADMIN_EMAIL:-admin@dnhy-space.local}
       App__AdminPassword: ${ADMIN_PASSWORD:-ChangeMe_123456}
+      StringEncryption__DefaultPassPhrase: ${STRING_ENCRYPTION_PASSPHRASE:-kLesTo3wUGpxpGpr}
       OpenIddict__Applications__DnhySpace_Admin__RootUrl: ${ADMIN_PUBLIC_URL:-http://localhost:8081}
       OpenIddict__Applications__DnhySpace_Swagger__RootUrl: ${API_PUBLIC_URL:-http://localhost:8080}
     depends_on:
@@ -38,7 +40,7 @@ services:
 
   api:
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
@@ -55,6 +57,7 @@ services:
       VisitorToken__Issuer: dnhy-space-web
       VisitorToken__Audience: dnhy-space-api
       VisitorToken__Secret: ${VISITOR_JWT_SECRET:-please-change-this-visitor-jwt-secret-32chars}
+      StringEncryption__DefaultPassPhrase: ${STRING_ENCRYPTION_PASSPHRASE:-kLesTo3wUGpxpGpr}
       Timing__TimeZone: ${TZ:-Asia/Shanghai}
     ports:
       - "${API_PORT:-8080}:8080"
@@ -68,7 +71,7 @@ services:
 
   web:
     build:
-      context: ./web
+      context: ../Yume
       args:
         NEXT_PUBLIC_SITE_NAME: ${NEXT_PUBLIC_SITE_NAME:-dnhy-space}
     restart: unless-stopped
@@ -88,7 +91,7 @@ services:
 
   admin:
     build:
-      context: ./admin
+      context: ../admin
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
