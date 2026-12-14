@@ -1,6 +1,6 @@
 # dnhy-space
 
-个人空间：日程管理 + Deadline 进度 + 随想 / 日记，按时间线展示。前台是 Next.js 站点，后台是 Vben Admin 5，接口由 ABP Framework（.NET 10）提供。
+个人空间：日程管理 + Deadline 进度 + 随想 / 手记 / 文稿，按时间线展示。前台是 Next.js 站点，后台是 Vben Admin 5，接口由 ABP Framework（.NET 10）提供。
 
 - 公开站点（时间线、详情、评论、点赞、Deadline 进度）：`Yume/`（Next.js 16 + Tailwind v4）
 - 管理后台（写内容、管日程、管 Deadline、清理评论）：`admin/`（Vue 3 + Vite + Ant Design Vue）
@@ -94,9 +94,12 @@ pnpm dev:antd
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/api/posts/public` | 公开时间线（分页、可按类型筛选；归档内容不返回） |
+| GET | `/api/posts/public` | 公开时间线（分页、可按类型或所属集合筛选；归档内容不返回） |
 | GET | `/api/posts/public/{id}` | 公开详情（私密或已归档内容返回 404） |
-| GET | `/api/posts/public/version` | 日记/随想版本号（前台轮询自动刷新） |
+| GET | `/api/posts/public/version` | 内容版本号（前台轮询自动刷新） |
+| GET | `/api/post-collections/public?Kind=1` | 公开专栏/分类列表（含内容数与最近内容，用于悬停菜单） |
+| GET | `/api/post-collections/public/{id}` | 集合详情（含时间轴内容，用于专栏时间轴页） |
+| GET/POST/PUT/DELETE | `/api/post-collections` | 管理员专栏/分类管理 |
 | GET/POST/PUT/DELETE | `/api/posts` | 管理员内容管理（可按 `IsArchived` 筛选） |
 | POST | `/api/posts/{id}/archive`、`/unarchive` | 归档 / 取消归档（归档后仅后台可见） |
 | GET | `/api/comments?PostId=` | 评论列表 |

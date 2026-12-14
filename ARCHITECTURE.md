@@ -5,7 +5,7 @@
 | 目录 | 技术栈 | 职责 |
 | --- | --- | --- |
 | `backend/` | ABP 10.x（.NET 10）+ EF Core + PostgreSQL | 领域模型、REST API、Identity/OpenIddict 认证、文件存储 |
-| `web/` | Next.js 16（App Router）+ Tailwind | 公开站点：时间线、日记/随想详情、评论与点赞 |
+| `web/` | Next.js 16（App Router）+ Tailwind | 公开站点：时间线、手记/文稿详情、专栏与分类、评论与点赞 |
 | `admin/` | Vben Admin 5（Vue 3 + Vite + Ant Design Vue） | 管理后台：内容管理、日程管理、Deadline 管理、评论管理、仪表盘 |
 
 ## 认证
@@ -23,15 +23,17 @@
 ## 数据模型
 
 ```
-Post                     ScheduleItem            Comment                  PostLike
-----                     ------------            -------                  --------
-Id                       Id                      Id                       Id
-Type (Thought|Diary)     Title                   PostId                   PostId
-Title                    StartTime               AuthorGithubId           GithubUserId
-ContentMarkdown          EndTime                 AuthorLogin              CreationTime
-Summary                  AllDay                  AuthorName
-Visibility (Private|     Notes                   AuthorAvatarUrl          unique(PostId, GithubUserId)
-  Public)                IsCompleted             Content
+Post                     PostCollection          ScheduleItem            Comment                  PostLike
+----                     --------------          ------------            -------                  --------
+Id                       Id                      Id                      Id                       Id
+Type (Thought|Note|      Kind (Column|Category)  Title                   PostId                   PostId
+  Manuscript)            Name                    StartTime               AuthorGithubId           GithubUserId
+CollectionId             Icon                    EndTime                 AuthorLogin              CreationTime
+Title                    Description             AllDay                  AuthorName
+ContentMarkdown          SortOrder               Notes                   AuthorAvatarUrl
+Summary                                          IsCompleted             Content
+Visibility (Private|
+  Public)
 OccurredAt
 
 Deadline
@@ -44,6 +46,8 @@ DueDate
 AccentColor
 SortOrder
 ```
+
+`PostCollection` 同时承载“手记专栏”和“文稿分类”：`Kind = Column` 时用于手记（可设置图标、名称、简介），`Kind = Category` 时用于文稿分类。`Post.CollectionId` 指向对应集合，随想不归类。
 
 `ScheduleItem` 仅所有者可访问；`Deadline` 的管理接口仅所有者可访问，公开接口只读。`Deadline` 的 `ProgressPercent` / `DaysRemaining` / `Status` 由服务端按开始日期到到期日期的时间跨度计算，状态分为进行中、即将到期（≤3 天）与已过期。`Post` 的私密项对匿名与访客均返回 404。
 
