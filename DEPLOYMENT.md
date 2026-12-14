@@ -276,6 +276,7 @@ docker compose -f docker-compose.yml --env-file /opt/dnhy-space/.env ps
 | Actions 一直 queued | runner 离线或被上一任务卡住 | 检查 `svc.sh status`、清理残留进程后重启 |
 | admin 控制台 `reading 'beforeEach'` | vue-router 双副本 | `resolve.dedupe`（已修复） |
 | Yume 访客评论/点赞 401 | `VISITOR_JWT_SECRET` 前后端不一致 | 两边改成同一值后重新部署 |
+| 直接访问 `/api/account/my-profile` 被 302 到打不开的 `/Account/Login` | 未携带 Bearer 令牌；旧逻辑把 401 重定向到 MVC 登录页/错误页 | 已改为 `/api/**` 未认证直接返回 401/403，不再重定向；请携带令牌访问 |
 | 页面能开但登录失败 | `ADMIN_PUBLIC_URL` / `WEB_PUBLIC_URL` 与真实域名不符 | 更新 `.env` 后 `up -d --force-recreate api migrator` |
 
 ## 10. 日常运维
